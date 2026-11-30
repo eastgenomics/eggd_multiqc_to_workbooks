@@ -60,7 +60,6 @@ main() {
     # install and download assets
     pip3 install /pytz-*.whl /numpy-*.whl /pandas-*.whl
 
-    sudo -H python3 -m pip install --no-index --no-deps /home/dnanexus/packages/*
     mkdir -p /home/dnanexus/out && sudo chmod 757 /home/dnanexus/out
 
     if ! command -v bedtools >/dev/null 2>&1; then
