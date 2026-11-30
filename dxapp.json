@@ -67,10 +67,11 @@
   ],
   "outputSpec": [
     {
-      "name": "annotated_reports",
-      "label": "annotated reports",
-      "class": "array:file",
-      "help": ""
+      "name": "qc_tsv",
+      "label": "per-sample QC table",
+      "class": "file",
+      "patterns": ["*_qc.tsv"],
+      "help": "Tab-separated QC metrics (Metric/Value) for one sample, for eggd_generate_variant_workbook"
     }
   ],
   "runSpec": {
