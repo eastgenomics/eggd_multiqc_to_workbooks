@@ -41,14 +41,6 @@
       "help": "MultiQC txt data files from the multiqc_data folder. Must include multiqc_general_stats.txt, multiqc_picard_HsMetrics.txt and either multiqc_sex_check_table.txt or multiqc_somalier_sex_check.txt"
     },
     {
-      "name": "reports",
-      "label": "variant workbooks to annotate",
-      "class": "array:file",
-      "patterns": ["*.xlsx"],
-      "optional": false,
-      "help": "Excel workbooks from eggd_generate_variant_workbook, one per sample. Each file must be named <sample>.xlsx to match the Sample column in the MultiQC data"
-    },
-    {
       "name": "mosdepth_files",
       "label": "mosdepth per-base bed files",
       "class": "array:file",
