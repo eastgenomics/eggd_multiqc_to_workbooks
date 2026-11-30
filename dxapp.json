@@ -42,11 +42,11 @@
     },
     {
       "name": "mosdepth_files",
-      "label": "mosdepth per-base bed files",
+      "label": "mosdepth output files for one sample",
       "class": "array:file",
       "patterns": ["*_markdup.per-base.bed.gz"],
       "optional": false,
-      "help": "Per-sample per-base bed files from eggd_mosdepth, named <sample>_markdup.per-base.bed.gz. Other mosdepth outputs are ignored"
+      "help": "eggd_mosdepth output (mosdepth output) for one sample. Must contain exactly one <sample>_markdup.per-base.bed.gz file; other files are ignored. The sample name is taken from that filename"
     },
     {
       "name": "path_to_bedfile",
