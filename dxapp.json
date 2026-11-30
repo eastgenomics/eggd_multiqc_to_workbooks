@@ -46,7 +46,7 @@
       "class": "array:file",
       "patterns": ["*_markdup.per-base.bed.gz"],
       "optional": false,
-      "help": "eggd_mosdepth output (mosdepth output) for one sample. Must contain exactly one <sample>_markdup.per-base.bed.gz file; other files are ignored. The sample name is taken from that filename"
+      "help": "eggd_mosdepth output (mosdepth_output) for one sample. Must contain exactly one <sample>_markdup.per-base.bed.gz file; other files are ignored. The sample name is taken from that filename"
     },
     {
       "name": "path_to_bedfile",
