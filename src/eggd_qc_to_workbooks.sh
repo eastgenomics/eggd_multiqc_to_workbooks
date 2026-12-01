@@ -29,7 +29,7 @@ main() {
 
     # array inputs download to ~/in/<input>/<index>/<file>; move the files up
     # into ~/in/<input>/ so each input's files are in one folder
-    for input in multiqc_files reports mosdepth_files; do
+    for input in multiqc_files mosdepth_files; do
         find "/home/dnanexus/in/${input}" -mindepth 2 -type f \
             -exec mv -n -t "/home/dnanexus/in/${input}" {} +
         if [[ -n "$(find "/home/dnanexus/in/${input}" -mindepth 2 -type f -print -quit)" ]]; then
