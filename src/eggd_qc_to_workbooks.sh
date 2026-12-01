@@ -100,16 +100,7 @@ main() {
         --sample "$sample" \
         --output "/home/dnanexus/out/qc_tsv/${sample}_qc.tsv"
 
-    # The following line(s) use the utility dx-jobutil-add-output to format and
-    # add output variables to your job's output as appropriate for the output
-    # class.  Run "dx-jobutil-add-output -h" for more information on what it
-    # does.
 
     echo "uploading outputs"
-    directory_to_make="out/annotated_reports"
-    mkdir -p "$directory_to_make"
-    mv ./*"$file_suffix" "$directory_to_make"
-
-
     dx-upload-all-outputs
 }
