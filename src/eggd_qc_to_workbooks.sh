@@ -76,9 +76,6 @@ main() {
     intersect_folder="/home/dnanexus/intersected_beds"
     mkdir -p "$intersect_folder"
 
-    max_jobs=$(nproc)
-    job_count=0
-
     # one sample per job: the mosdepth array must hold exactly one per-base bed
     mapfile -t per_base < <(find /home/dnanexus/in/mosdepth_files -maxdepth 1 -name "*_markdup.per-base.bed.gz")
     if [[ ${#per_base[@]} -ne 1 ]]; then
