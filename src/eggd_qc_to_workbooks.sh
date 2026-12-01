@@ -91,11 +91,14 @@ main() {
 
     echo "running python"
 
+    mkdir -p /home/dnanexus/out/qc_tsv
+
     python3 annotate_workbooks/annotate_workbooks_with_QC.py \
-    --multiqc_folder /home/dnanexus/in/multiqc_files \
-    --reports_folder /home/dnanexus/in/reports \
-    --intersect_folder "$intersect_folder" \
-    --config "$config_file_path" --file_suffix "$file_suffix"
+        --multiqc_folder /home/dnanexus/in/multiqc_files \
+        --intersect_folder "$intersect_folder" \
+        --config "$config_file_path" \
+        --sample "$sample" \
+        --output "/home/dnanexus/out/qc_tsv/${sample}_qc.tsv"
 
     # The following line(s) use the utility dx-jobutil-add-output to format and
     # add output variables to your job's output as appropriate for the output
