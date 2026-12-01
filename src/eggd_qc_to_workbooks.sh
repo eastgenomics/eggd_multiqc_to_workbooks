@@ -83,20 +83,11 @@ main() {
     fi
     mosdepth_file="${per_base[0]}"
 
-    while IFS= read -r -d '' bed; do
-        sample=$(basename "$bed" _markdup.per-base.bed.gz)
-        out_bed="/home/dnanexus/intersected_beds/${sample}.intersect.bed"
-        bedtools intersect -a "$bed" -b "/home/dnanexus/bedfile/bedfile.bed" -wa -wb > "$out_bed" &
-        echo "Processed $sample -> $out_bed"
+    sample=$(basename "$mosdepth_file" _markdup.per-base.bed.gz)
+    echo "sample: $sample"
 
-        job_count=$((job_count + 1))
-        if (( job_count >= max_jobs )); then
-            wait
-            job_count=0
-        fi
-    done < <(find /home/dnanexus/in/mosdepth_files -name "*_markdup.per-base.bed.gz" -print0)
-
-    wait
+    bedtools intersect -a "$mosdepth_file" -b /home/dnanexus/bedfile/bedfile.bed -wa -wb \
+        > "$intersect_folder/${sample}.intersect.bed"
 
     echo "running python"
 
