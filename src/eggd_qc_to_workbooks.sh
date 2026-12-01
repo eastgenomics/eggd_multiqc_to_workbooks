@@ -22,7 +22,6 @@ set -exo pipefail
 main() {
 
     echo "multiqc_files (${#multiqc_files_name[@]} files): ${multiqc_files_name[*]}"
-    echo "reports (${#reports_name[@]} files): ${reports_name[*]}"
     echo "mosdepth_files (${#mosdepth_files_name[@]} files): ${mosdepth_files_name[*]}"
     echo "path_to_bedfile: '$path_to_bedfile'"
 
