@@ -79,11 +79,12 @@ main() {
     max_jobs=$(nproc)
     job_count=0
 
-    # fail early if no mosdepth per-base files were provided, rather than
-    # silently intersecting nothing and failing later in python
-    if [[ -z "$(find /home/dnanexus/in/mosdepth_files -name "*_markdup.per-base.bed.gz" -print -quit)" ]]; then
-        dx-jobutil-report-error "No *_markdup.per-base.bed.gz files found in mosdepth_files input"
+    # one sample per job: the mosdepth array must hold exactly one per-base bed
+    mapfile -t per_base < <(find /home/dnanexus/in/mosdepth_files -maxdepth 1 -name "*_markdup.per-base.bed.gz")
+    if [[ ${#per_base[@]} -ne 1 ]]; then
+        dx-jobutil-report-error "Expected exactly one *_markdup.per-base.bed.gz file in mosdepth_files, found ${#per_base[@]}"
     fi
+    mosdepth_file="${per_base[0]}"
 
     while IFS= read -r -d '' bed; do
         sample=$(basename "$bed" _markdup.per-base.bed.gz)
