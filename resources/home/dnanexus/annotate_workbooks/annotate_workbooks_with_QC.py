@@ -16,6 +16,7 @@ logging.basicConfig(
 # one row of the QC TSV: (label, value)
 Row = Tuple[str, str]
 
+
 def parse_args():
     parser = argparse.ArgumentParser(
         description="Annotate sample workbooks with QC metrics")
@@ -32,6 +33,7 @@ def parse_args():
     parser.add_argument("--intersect_suffix", default=".intersect.bed",
                         help="suffix used to find intersected bed files")
     return parser.parse_args()
+
 
 def create_combined_qc(multiqc_path):
     """
@@ -132,6 +134,50 @@ def get_min_depth_per_gene(intersect_path):
                 gene_pos[key] = (start, end)
 
     return gene_depths, gene_pos
+
+
+def format_metric(func: Callable[[], str], sample: str, name: str) -> str:
+    """
+    Return a formatted metric, or NA if its value is missing
+
+    Args:
+        func (callable): returns the formatted value from the sample's row
+        sample (str): sample name, for the log
+        name (str): metric name from the config, for the log
+    Returns:
+        value (str): formatted value, or "NA"
+    """
+    try:
+        value = func()
+    except KeyError as err:
+        logging.warning(f"{err}: column missing for {sample}; {name} set to NA")
+        return "NA"
+    except ValueError:
+        # int() of an empty (NaN) value, e.g. insert size
+        logging.warning(f"{name} empty for {sample}; set to NA")
+        return "NA"
+    if "nan" in value:
+        logging.warning(f"{name} empty for {sample}; set to NA")
+        return "NA"
+    return value
+
+
+def get_sex_check(sample_row: pd.Series) -> str:
+    """
+    Get the sex check result, falling back to somalier, as v1.1.0 did
+
+    Args:
+        sample_row (pd.Series): the sample's row of the combined QC table
+    Returns:
+        sex_check (str): sex check result, or "NA" if neither is present
+    """
+    if "matched" in sample_row:
+        return f"{sample_row['matched']}"
+    if "Match_Sexes" in sample_row:
+        return f"Somalier used. Sex match: {sample_row['Match_Sexes']}"
+    logging.warning(f"No sex check or somalier result for {sample_row['Sample']}; set to NA")
+    return "NA"
+
 
 def main():
     global config_file, file_suffix, intersect_suffix
