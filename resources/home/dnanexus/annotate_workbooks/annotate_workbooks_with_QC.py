@@ -179,6 +179,74 @@ def get_sex_check(sample_row: pd.Series) -> str:
     return "NA"
 
 
+def build_qc_rows(sample_row: pd.Series, config: dict) -> list[Row]:
+    """
+    Build the (label, value) rows for one sample, in config["tsv_rows"] order.
+    Only the metrics named in the config are computed, so an assay whose
+    config leaves a row out (e.g. no sex check for Atlas/CGP) gets no
+    warning and no NA row for it.
+
+    Args:
+        sample_row (pd.Series): the sample's row of the combined QC table
+        config (dict): the QC config
+    Returns:
+        rows (list): (label, value) tuples
+    """
+    sample = sample_row["Sample"]
+    formatters: dict[str, Callable[[], str]] = {
+        # general stats, already a percentage; 2 dp, always showing both
+        # decimals (100.00%, not 100.0%), so a format spec, not round()
+        "100_coverage": lambda: f"{sample_row['picard_hsmetrics-picard_target_bases_100X']:.2f}%",
+        "250_coverage": lambda: f"{round(sample_row['custom_content_custom_coverage-250x'], 1)}%",
+        "freemix": lambda: f"{round(sample_row['verifybamid-FREEMIX'], 3)}%",
+        "M_reads": lambda: f"{round(sample_row['samtools_flagstat-mapped_passed'], 1)}",
+        "fold_80": lambda: f"{round(sample_row['FOLD_80_BASE_PENALTY'], 1)}",
+        "insert_size": lambda: f"{int(sample_row['picard_insertsizemetrics-summed_median'])} bp",
+    }
+    rows = []
+    for row in config["tsv_rows"]:
+        metric = row["metric"]
+        if metric == "sex_check":
+            value = get_sex_check(sample_row)
+        elif metric in formatters:
+            value = format_metric(formatters[metric], sample, metric)
+        else:
+            raise ValueError(f"Unknown metric in config tsv_rows: {metric}")
+        rows.append((row["label"], value))
+    return rows
+
+
+def build_depth_rows(
+        gene_depths: dict[str, int],
+        gene_pos: dict[str, tuple[str, str]],
+        config: dict) -> list[Row]:
+    """
+    Build a row for each config["gene_depths"] key, as 'pos: depthx',
+    or NA if no reads cover it. Replaces write_gene_depth_to_cell().
+
+    Args:
+        gene_depths (dict): {key: min_depth}, from get_min_depth_per_gene()
+        gene_pos (dict): {key: (start, end)}, from get_min_depth_per_gene()
+        config (dict): the QC config
+    Returns:
+        rows (list): (key, value) tuples
+    """
+    rows = []
+    for key in config.get("gene_depths", []):
+        if key not in gene_depths:
+            logging.warning(f"No depth found for {key}; set to NA")
+            rows.append((key, "NA"))
+            continue
+        start, end = gene_pos[key]
+        one_based_start = int(start) + 1
+        if int(end) - int(start) > 1:
+            pos = f"{one_based_start}-{end}"
+        else:
+            pos = f"{one_based_start}"
+        rows.append((key, f"{pos}: {gene_depths[key]}x"))
+    return rows
+
+
 def main():
     global config_file, file_suffix, intersect_suffix
     args = parse_args()
