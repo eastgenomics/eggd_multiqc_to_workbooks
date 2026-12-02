@@ -1,5 +1,4 @@
 import pandas as pd
-import openpyxl
 import argparse
 import json
 from pathlib import Path
@@ -214,111 +213,6 @@ def get_min_depth_per_gene(intersect_path):
                 gene_pos[key] = (start, end)
 
     return gene_depths, gene_pos
-
-
-def write_gene_depth_to_cell(worksheet, key, depth, start, end):
-    """
-    Find min depth for given gene and write it into the workbook
-
-    Args:
-        worksheet (openpyxl.Worksheet): worksheet to write to
-        key (str): unique key for gene and variant
-        depth (int): minimum depth
-        start (str): start position
-        end (str): end position
-    Returns:
-        depth (int): minimum depth
-        start (str): start position
-        end (str): end position
-    """
-    gene_cells = config_file.get("cell_locations", {}).get(
-        "gene_depths", {}).get(key)
-    if gene_cells is None:
-        logging.warning(f"No cell locations configured for {key}; skipped")
-        return None, None, None
-
-    worksheet[gene_cells["depth_text"]] = key
-
-    length = int(end) - int(start)
-    one_based_start = int(start) + 1
-
-    if length > 1:
-        pos = f"{one_based_start}-{end}"
-    else:
-        pos = f"{one_based_start}"
-
-    worksheet[gene_cells["min_depth"]] = f"{pos}: {depth}x"
-
-    return depth, start, end
-
-
-def process_workbooks(intersect_file, file_suffix, intersect_suffix):
-    """
-    Load each workbook and annotate with minimum depth per gene
-    Args:
-        intersect_file (Path): path to intersected bed file
-        file_suffix (str): suffix for annotated workbook
-        intersect_suffix (str): suffix for intersected bed file
-    """
-    sample = intersect_file.name.replace(intersect_suffix, "")
-    workbook_path = Path(sample + file_suffix)
-    if not workbook_path.exists():
-        logging.warning(f"No annotated workbook found at {workbook_path}")
-        return
-
-    gene_depths, gene_pos = get_min_depth_per_gene(intersect_file)
-    if not gene_depths:
-        logging.warning(f"No genes found for {intersect_file.name}")
-
-    try:
-        sample_workbook = openpyxl.load_workbook(workbook_path)
-        worksheet = sample_workbook["summary"]
-
-        for key, depth in gene_depths.items():
-            start, end = gene_pos[key]
-            depth_result, _, _ = write_gene_depth_to_cell(
-                worksheet,
-                key,
-                depth=depth,
-                start=start,
-                end=end)
-            if depth_result is None:
-                logging.warning(f"Skipped {key}: no cell location")
-        sample_workbook.save(workbook_path)
-    except (OSError, KeyError, ValueError) as e:
-        raise RuntimeError(
-            f"Error processing {intersect_file.name}"
-        ) from e
-
-
-def annotate_gene_depths(intersect_path, file_suffix):
-    """
-    Annotate all workbooks with min depth for genes in intersected bed files.
-    Args:
-        intersect_path (Path): path to directory for intersected bed files
-        file_suffix (str): suffix for annotated workbook
-        intersect_suffix (str): suffix for intersected bed file
-    """
-    intersect_path = Path(intersect_path)
-    files = list(intersect_path.glob(f"*{intersect_suffix}"))
-    if not files:
-        if intersect_path.exists():
-            contents = list(intersect_path.iterdir())
-            raise FileNotFoundError(
-                f"No intersected bed files found in {intersect_path}. "
-                f"Directory contains: {contents}")
-        else:
-            raise FileNotFoundError(
-                f"Directory does not exist: {intersect_path}")
-
-    with ProcessPoolExecutor(max_workers=os.cpu_count()) as executor:
-        futures = [executor.submit(
-            process_workbooks, intersect_file, file_suffix, intersect_suffix)
-            for intersect_file in files
-        ]
-        for f in futures:
-            f.result()
-
 
 def main():
     global config_file, file_suffix, intersect_suffix
