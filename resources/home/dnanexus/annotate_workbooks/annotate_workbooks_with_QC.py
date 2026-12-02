@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import pandas as pd
 import argparse
 import json
@@ -11,6 +13,8 @@ logging.basicConfig(
     format="%(asctime)s [%(process)d] %(levelname)s: %(message)s"
 )
 
+# one row of the QC TSV: (label, value)
+Row = Tuple[str, str]
 
 def parse_args():
     parser = argparse.ArgumentParser(
