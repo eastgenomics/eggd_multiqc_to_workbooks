@@ -266,72 +266,55 @@ def write_tsv(path: Path, header: list[str], rows: list[Row]) -> None:
 
 
 def main():
-    global config_file, file_suffix, intersect_suffix
+    global config_file
     args = parse_args()
 
-    multiqc_folder = args.multiqc_folder
-    reports_folder = args.reports_folder
-    intersect_folder = args.intersect_folder
-    config = args.config
-    file_suffix = args.file_suffix
-    intersect_suffix = args.intersect_suffix
-
     # read config string into dict
-    with open(config, "r") as f:
+    with open(args.config, "r") as f:
         config_file = json.load(f)
 
     logging.info(f"Config: {config_file}")
 
     # validate config
-    cell_locations = config_file.get("cell_locations", {})
     multiqc_file_names = config_file.get("multiqc_file_names", {})
-
-    required_cells = {
-        "250_coverage", "freemix", "M_reads", "fold_80",
-        "insert_size", "somalier", "somalier_text", "gene_depths"
-    }
     required_multiqc_files = {
         "general_stats_file", "hsmetrics_file",
         "sexcheck_file", "somalier_file"
     }
-
-    missing_cell_locations = [
-        f"cell_locations.{key}" for key in required_cells
-        if not cell_locations.get(key)]
-    missing_file_names = [
-        f"multiqc_file_names.{key}" for key in required_multiqc_files
+    missing = [
+        f"multiqc_file_names.{key}" for key in sorted(required_multiqc_files)
         if not multiqc_file_names.get(key)]
-    if missing_cell_locations or missing_file_names:
-        missing = ', '.join(missing_cell_locations + missing_file_names)
-        raise ValueError(f"Missing required config values: {missing}")
+    if not config_file.get("tsv_rows"):
+        missing.append("tsv_rows")
+    if missing:
+        raise ValueError(f"Missing required config values: {', '.join(missing)}")
 
     # set paths
-    multiqc_path = Path(multiqc_folder)
-    reports_path = Path(reports_folder)
-    intersect_path = Path(intersect_folder)
+    multiqc_path = Path(args.multiqc_folder)
+    intersect_path = Path(args.intersect_folder)
 
     logging.info(f"MultiQC path: {multiqc_path}")
-    logging.info(f"Reports path: {reports_path}")
     logging.info(f"Intersected beds path: {intersect_path}")
+    logging.info(f"Sample: {args.sample}")
 
-    logging.info("Beginning python")
     qc_table = create_combined_qc(multiqc_path)
 
-    with ProcessPoolExecutor(max_workers=os.cpu_count()) as executor:
-        logging.info(f"Using {os.cpu_count()} CPU cores")
-        futures = [
-            executor.submit(annotate_workbook, row, reports_path)
-            for _, row in qc_table.iterrows()
-        ]
-        for f in futures:
-            f.result()
+    # QC metric rows for this sample
+    sample_rows = qc_table[qc_table["Sample"] == args.sample]
+    if sample_rows.empty:
+        raise ValueError(
+            f"Sample {args.sample} not found in MultiQC QC tables "
+            "(general stats, HsMetrics and sex check)")
+    rows = build_qc_rows(sample_rows.iloc[0], config_file)
 
-    logging.info("Reports annotated with run QC")
+    # gene depth rows for this sample
+    intersect_file = intersect_path / f"{args.sample}{args.intersect_suffix}"
+    gene_depths, gene_pos = get_min_depth_per_gene(intersect_file)
+    rows += build_depth_rows(gene_depths, gene_pos, config_file)
 
-    annotate_gene_depths(intersect_path, file_suffix)
-
-    logging.info("Reports annotated with gene depths")
-
+    write_tsv(args.output, config_file.get("tsv_header", ["Metric", "Value"]), rows)
+    logging.info(f"QC table written to {args.output}")
+    
 
 if __name__ == "__main__":
     main()
