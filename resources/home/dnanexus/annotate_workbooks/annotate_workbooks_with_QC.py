@@ -7,6 +7,7 @@ from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor
 import os
 import logging
+from typing import Callable, Tuple
 
 logging.basicConfig(
     level=logging.INFO,
