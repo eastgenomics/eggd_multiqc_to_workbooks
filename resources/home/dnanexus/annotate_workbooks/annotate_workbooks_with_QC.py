@@ -5,8 +5,6 @@ import argparse
 import json
 import csv
 from pathlib import Path
-from concurrent.futures import ProcessPoolExecutor
-import os
 import logging
 from typing import Callable, Tuple
 
@@ -314,7 +312,7 @@ def main():
 
     write_tsv(args.output, config_file.get("tsv_header", ["Metric", "Value"]), rows)
     logging.info(f"QC table written to {args.output}")
-    
+
 
 if __name__ == "__main__":
     main()
