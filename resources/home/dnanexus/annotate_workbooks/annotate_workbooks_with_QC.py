@@ -249,6 +249,22 @@ def build_depth_rows(
     return rows
 
 
+def write_tsv(path: Path, header: list[str], rows: list[Row]) -> None:
+    """
+    Write a tab-separated QC table. Always writes the header row, as
+    generate_workbook crashes on a 0-byte file.
+
+    Args:
+        path (Path): file to write
+        header (list): column names, from config["tsv_header"]
+        rows (list): (label, value) tuples
+    """
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh, delimiter="\t", lineterminator="\n")
+        writer.writerow(header)
+        writer.writerows(rows)
+        
+
 def main():
     global config_file, file_suffix, intersect_suffix
     args = parse_args()
