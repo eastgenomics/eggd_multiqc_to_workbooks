@@ -21,17 +21,17 @@ Row = Tuple[str, str]
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="Annotate sample workbooks with QC metrics")
+        description="Write a per-sample QC TSV from MultiQC and mosdepth outputs")
     parser.add_argument("--multiqc_folder", required=True,
                         help="Path to directory containing MultiQC txt files")
-    parser.add_argument("--reports_folder", required=True,
-                        help="Path to directory containing sample workbooks")
     parser.add_argument("--intersect_folder", required=True,
                         help="Path to directory containing intersected bed files")
     parser.add_argument("--config", required=True,
-                        help="Path to config file with cell name and location")
-    parser.add_argument("--file_suffix", required=True,
-                        help="string for customisable file suffix")
+                        help="Path to config file setting the QC table rows")
+    parser.add_argument("--sample", required=True,
+                        help="Sample name, from the mosdepth per-base filename")
+    parser.add_argument("--output", required=True, type=Path,
+                        help="Path to write the QC TSV to")
     parser.add_argument("--intersect_suffix", default=".intersect.bed",
                         help="suffix used to find intersected bed files")
     return parser.parse_args()
@@ -263,7 +263,7 @@ def write_tsv(path: Path, header: list[str], rows: list[Row]) -> None:
         writer = csv.writer(fh, delimiter="\t", lineterminator="\n")
         writer.writerow(header)
         writer.writerows(rows)
-        
+
 
 def main():
     global config_file, file_suffix, intersect_suffix
