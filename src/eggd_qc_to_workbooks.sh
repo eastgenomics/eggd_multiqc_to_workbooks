@@ -61,11 +61,7 @@ main() {
 
     mkdir -p /home/dnanexus/out && sudo chmod 757 /home/dnanexus/out
 
-    if ! command -v bedtools >/dev/null 2>&1; then
-        echo "installing bedtools"
-        sudo apt-get update
-        sudo apt-get install -y bedtools
-    fi
+    bedtools --version     # from the bedtools asset (runSpec.assetDepends)
 
     mkdir /home/dnanexus/bedfile
     cd /home/dnanexus/bedfile
