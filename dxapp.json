@@ -82,6 +82,12 @@
     },
     "assetDepends": [
       {
+        "name": "bedtools",
+        "project": "project-Fkb6Gkj433GVVvj73J7x8KbV",
+        "folder": "/app_assets/bedtools/bedtools_v2.30.0",
+        "version": "2.30.0"
+      },
+      {
         "project": "project-Fkb6Gkj433GVVvj73J7x8KbV",
         "folder": "/app_assets/python_packages/python_packages_v1.1.0",
         "name": "python_packages",
