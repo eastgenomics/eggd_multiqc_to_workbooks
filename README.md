@@ -102,3 +102,20 @@ dx run eggd_qc_to_workbooks \
 ```
 
 `-imosdepth_files` can be just the sample's per-base file, as here, or the sample's whole eggd_mosdepth output, as eggd_conductor passes it.
+
+## When does the job fail? ##
+
+The job stops with an error, rather than writing an incomplete table, if:
+
+| Problem | Message |
+|---|---|
+| Two files in `multiqc_files` or `mosdepth_files` have the same name | `Duplicate file names found in multiqc_files input` (or `mosdepth_files`) |
+| `mosdepth_files` has no per-base file, or more than one (e.g. two samples' files) | `Expected exactly one *_markdup.per-base.bed.gz file in mosdepth_files, found <n>` |
+| The sample is missing from the MultiQC general stats, HsMetrics or sex check table | `Sample <sample> not found in MultiQC QC tables (general stats, HsMetrics and sex check)` |
+| A required MultiQC file is missing (including both the sex check and somalier tables) | `Required MultiQC file missing: <file>` |
+| The config has no `tsv_rows`, or is missing a `multiqc_file_names` entry (e.g. a config before v3.0.0) | `Missing required config values: <names>` |
+| The config names a metric the app doesn't know | `Unknown metric in config tsv_rows: <metric>` |
+
+The first two messages are the job's failure message. The others are in the job log, and the job's failure message is DNAnexus's general error.
+
+A single missing value does not stop the job: it is written as `NA` (see above).
