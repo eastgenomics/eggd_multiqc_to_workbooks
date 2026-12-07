@@ -49,11 +49,25 @@ bedtools v2.30.0 comes from the `001_Reference:/app_assets/bedtools` asset, and 
 
 **Optional inputs**
 
-1. A file suffix for the output file, default = ".xlsx" (given with `-ifile_suffix`)
+None. `file_suffix` was removed in v1.1.1, as the app no longer writes workbooks.
 
 **Output files**
 
-1. An annotated workbook file for each sample
+1. `qc_tsv`: one tab-separated QC table, `<sample>_qc.tsv`. It always has a `Metric` / `Value` header, then one row per metric in the order the config sets, with exactly two fields on every row. For example, for MYE (made-up values; columns are separated by tabs):
+
+    ```
+    Metric	Value
+    100x	99.61%
+    250x	98.7%
+    Contamination	0.012%
+    Total reads M	45.3
+    Fold 80	1.4
+    Insert size	182 bp
+    Sex check	True
+    JAK2-V617F	5073770: 1891x
+    ```
+
+    eggd_generate_variant_workbook reads it by its `.tsv` suffix and adds it as a sheet. Values that look like numbers (e.g. `45.3`) become numbers; `%` and `bp` values stay as text.
 
 **Input names changed in v1.1.1**
 
