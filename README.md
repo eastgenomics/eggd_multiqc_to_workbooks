@@ -2,26 +2,36 @@
 
 ## What does this app do? ##
 
-eggd_qc_to_workbooks finds the multiqc and mosdepth data files corresponding to the metrics that would be manually copied and pasted into the workbooks by scientists, and automatically adds the QC metrics into the correct cells.
+eggd_qc_to_workbooks writes a per-sample QC table, `<sample>_qc.tsv`, from MultiQC and mosdepth outputs. It holds the QC metrics that scientists used to copy into the variant workbooks by hand. eggd_generate_variant_workbook adds the table to the sample's workbook as a QC sheet.
 
-Currently the app looks for:
+The app runs once per sample, so eggd_conductor can run it after MultiQC and pass its output to that sample's eggd_generate_variant_workbook job. Up to v1.1.0, the app instead wrote the values into the summary sheet of workbooks that already existed.
+
+The app reads:
 - multiqc_general_stats.txt
 - multiqc_picard_HsMetrics.txt
-- multiqc_sex_check_table.txt, if unavailable then multiqc_somalier_sex_check.txt
-- <sample>_markdup.per-base.bed.gz
+- multiqc_sex_check_table.txt, or multiqc_somalier_sex_check.txt if that is not available
+- `<sample>_markdup.per-base.bed.gz`, from eggd_mosdepth
 
-From these files the following metrics are found and added to the workbooks:
-- % Coverage at 250 X
-- FreeMix
-- Total Reads (M)
-- Fold 80 base penalty
-- Insert size
-- Sex Check or Somalier Sex Check
-- Per gene Depth
+The MultiQC file names are set in the config file (`multiqc_file_names`).
 
-The tool also adds the text "Sex Check" in the summary page of the workbook to the cell specified by the config file. This is done as  currently the text "Somalier" is added manually by scientists when processing the workbooks, but the lab will move to using the tool Sex Check in the next release.
+The config file also sets which rows the table has, their labels and their order (`tsv_rows` and `gene_depths`), so each assay can have its own. For MYE (config v3.0.0) the rows are:
 
-If the data from the tool eggd_sex_check is available, this is added to cell specified in the config file. If Unavailable, but data from somalier is available, the output of somalier will be added with the text "Somalier used. Sex match:". Data is from somalier is added to B20, but currently the "Somalier text" is added manually by scientists when processing the workbooks.
+| Row | Source | Format |
+|---|---|---|
+| 100x | general stats `picard_hsmetrics-picard_target_bases_100X` | percentage to 2 dp, e.g. `99.97%` |
+| 250x | general stats `custom_content_custom_coverage-250x` | percentage, rounded to 1 dp |
+| Contamination | general stats `verifybamid-FREEMIX` | percentage, rounded to 3 dp |
+| Total reads M | general stats `samtools_flagstat-mapped_passed` | rounded to 1 dp |
+| Fold 80 | HsMetrics `FOLD_80_BASE_PENALTY` | rounded to 1 dp |
+| Insert size | general stats `picard_insertsizemetrics-summed_median` | whole number, e.g. `224 bp` |
+| Sex check | sex check table `matched`; if that table is not available, somalier `Match_Sexes` | `True` / `False`, or `Somalier used. Sex match: <value>` |
+| JAK2-V617F | lowest mosdepth depth over the region in the BED file | `<position>: <depth>x`, e.g. `5073770: 2821x` |
+
+Each `gene_depths` entry is matched to the BED file's gene and variant columns as `<gene>-<variant>`. A region longer than one base is shown as a 1-based range, `<start>-<end>: <depth>x`.
+
+If a value is missing, it is written as `NA` and a warning is logged.
+
+bedtools v2.30.0 comes from the `001_Reference:/app_assets/bedtools` asset, and pandas from the `python_packages` asset.
 
 ## What data are required for this app to run? ##
 
