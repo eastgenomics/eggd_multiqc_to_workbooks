@@ -84,15 +84,21 @@ The folder path inputs were replaced with file inputs so eggd_conductor can run 
 
 **Example**
 
+One job per sample (eggd_conductor launches one for each sample after MultiQC):
+
 ```
 PROJECT=project-xxxx
 RUN=/output/<run_name>
+SAMPLE=<sample ID>
+
+per_base=$(dx find data --path "$PROJECT:$RUN/eggd_mosdepth-1.1.0/" --name "*${SAMPLE}*_markdup.per-base.bed.gz" --brief)
 
 dx run eggd_qc_to_workbooks \
   $(dx find data --path "$PROJECT:$RUN/eggd_MultiQC/multiqc_data/" --name "*.txt" --brief | sed 's/^/-imultiqc_files=/') \
-  $(dx find data --path "$PROJECT:$RUN/eggd_generate_variant_workbook-2.11.1/" --name "*.xlsx" --brief | sed 's/^/-ireports=/') \
-  $(dx find data --path "$PROJECT:$RUN/eggd_mosdepth-1.1.0/" --name "*_markdup.per-base.bed.gz" --brief | sed 's/^/-imosdepth_files=/') \
+  -imosdepth_files="$per_base" \
   -ipath_to_bedfile="project-Fkb6Gkj433GVVvj73J7x8KbV:file-J9VZ1J04GYpqYJfj4QG2F9jB" \
-  -iconfig_file="project-Fkb6Gkj433GVVvj73J7x8KbV:file-J9V2q084GYpfgv0XkXf10jjX" \
+  -iconfig_file="project-Fkb6Gkj433GVVvj73J7x8KbV:/dynamic_files/multiqc_to_workbooks_config/uranus_qc_workbook_config_v3.0.0.json" \
   --destination "$PROJECT:$RUN/eggd_qc_to_workbooks-1.1.1"
 ```
+
+`-imosdepth_files` can be just the sample's per-base file, as here, or the sample's whole eggd_mosdepth output, as eggd_conductor passes it.
