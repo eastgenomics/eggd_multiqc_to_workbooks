@@ -69,15 +69,18 @@ None. `file_suffix` was removed in v1.1.1, as the app no longer writes workbooks
 
     eggd_generate_variant_workbook reads it by its `.tsv` suffix and adds it as a sheet. Values that look like numbers (e.g. `45.3`) become numbers; `%` and `bp` values stay as text.
 
-**Input names changed in v1.1.1**
+**Inputs and outputs changed in v1.1.1**
 
-The folder path inputs were replaced with file array inputs so the app can be run by eggd_conductor:
+The folder path inputs were replaced with file inputs so eggd_conductor can run the app, and the app now writes a QC table instead of workbooks:
 
-| v1.1.0 (folder path, string) | v1.1.1 (array:file) |
+| v1.1.0 | v1.1.1 |
 |---|---|
-| `-ipath_to_multiqc_folder` | `-imultiqc_files` |
-| `-ipath_to_reports_folder` | `-ireports` |
-| `-ipath_to_mosdepth_folder` | `-imosdepth_files` |
+| `-ipath_to_multiqc_folder` (string) | `-imultiqc_files` (array:file) |
+| `-ipath_to_mosdepth_folder` (string) | `-imosdepth_files` (array:file, one sample's mosdepth output) |
+| `-ipath_to_reports_folder` (string) | removed |
+| `-ifile_suffix` (string) | removed |
+| output `annotated_reports` (array:file, workbooks) | output `qc_tsv` (file, `<sample>_qc.tsv`) |
+| config v2.2.0 (workbook cells) | config v3.0.0 (table rows) |
 
 **Example**
 
