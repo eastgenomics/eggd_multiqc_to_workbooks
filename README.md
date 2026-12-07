@@ -37,16 +37,15 @@ bedtools v2.30.0 comes from the `001_Reference:/app_assets/bedtools` asset, and 
 
 **Required inputs**
 
-1. MultiQC txt data files, from the `multiqc_data` folder of eggd_MultiQC (given with `-imultiqc_files`, array:file). These must include:
+1. MultiQC data files (given with `-imultiqc_files`, array:file): eggd_MultiQC's `multiqc_data_files` output, or the `.txt` files from its `multiqc_data` folder. These must include the files named in the config's `multiqc_file_names`:
     - multiqc_general_stats.txt
     - multiqc_picard_HsMetrics.txt
     - multiqc_sex_check_table.txt or multiqc_somalier_sex_check.txt
 
-    Other MultiQC txt files can be passed and are ignored.
-2. Excel workbooks to annotate with QC metrics, one per sample, named `<sample>.xlsx` (given with `-ireports`, array:file)
-3. Per-sample mosdepth per-base files, named `<sample>_markdup.per-base.bed.gz` (given with `-imosdepth_files`, array:file). Other mosdepth outputs are ignored.
-4. A reference BED file containing genomic locations for which depth metrics are required (given with `-ipath_to_bedfile`)
-5. A JSON config file containing the cells to update (given with `-iconfig_file`)
+    Other files are ignored. The `*.txt` pattern only filters the file picker in the DNAnexus web interface.
+2. One sample's eggd_mosdepth output (given with `-imosdepth_files`, array:file), i.e. its `mosdepth_output`. This must contain exactly one `<sample>_markdup.per-base.bed.gz`, and the sample name is taken from that filename. Other mosdepth files are ignored.
+3. A BED file of the regions to report depth for (given with `-ipath_to_bedfile`, `.bed` or `.bed.gz`). Columns 4 and 5 are the gene and variant, which make the row label, e.g. `9  5073769  5073770  JAK2  V617F` gives `JAK2-V617F`. If the variant is `.`, the label is the gene alone.
+4. A JSON config file setting the table's rows (given with `-iconfig_file`), e.g. `uranus_qc_workbook_config_v3.0.0.json` for MYE. Configs before v3.0.0, which set workbook cells, do not work with this version.
 
 **Optional inputs**
 
