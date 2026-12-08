@@ -1,7 +1,7 @@
 {
   "name": "eggd_qc_to_workbooks",
   "title": "eggd_qc_to_workbooks",
-  "summary": "A tool to identify multiqc files and add data to reports workbooks",
+  "summary": "Write a per-sample QC table from MultiQC and mosdepth outputs",
   "dxapi": "1.0.0",
   "version": "1.1.1",
   "changeLog": [
@@ -28,7 +28,7 @@
     {
       "version": "1.1.1",
       "date": "2026-09-29",
-      "description": "Replace folder path string inputs (path_to_multiqc_folder, path_to_reports_folder, path_to_mosdepth_folder) with array:file inputs (multiqc_files, reports, mosdepth_files) to enable automated processing via conductor"
+      "description": "Run per sample for automated processing via conductor: replace folder path inputs with multiqc_files and mosdepth_files (array:file, one sample's mosdepth output); remove the reports and file_suffix inputs; output a per-sample QC TSV (qc_tsv) instead of annotated workbooks; add 100x coverage; install bedtools from an asset"
     }
 ],
   "inputSpec": [
@@ -41,20 +41,12 @@
       "help": "MultiQC txt data files from the multiqc_data folder. Must include multiqc_general_stats.txt, multiqc_picard_HsMetrics.txt and either multiqc_sex_check_table.txt or multiqc_somalier_sex_check.txt"
     },
     {
-      "name": "reports",
-      "label": "variant workbooks to annotate",
-      "class": "array:file",
-      "patterns": ["*.xlsx"],
-      "optional": false,
-      "help": "Excel workbooks from eggd_generate_variant_workbook, one per sample. Each file must be named <sample>.xlsx to match the Sample column in the MultiQC data"
-    },
-    {
       "name": "mosdepth_files",
-      "label": "mosdepth per-base bed files",
+      "label": "mosdepth output files for one sample",
       "class": "array:file",
       "patterns": ["*_markdup.per-base.bed.gz"],
       "optional": false,
-      "help": "Per-sample per-base bed files from eggd_mosdepth, named <sample>_markdup.per-base.bed.gz. Other mosdepth outputs are ignored"
+      "help": "eggd_mosdepth output (mosdepth_output) for one sample. Must contain exactly one <sample>_markdup.per-base.bed.gz file; other files are ignored. The sample name is taken from that filename"
     },
     {
       "name": "path_to_bedfile",
@@ -66,27 +58,20 @@
     },
     {
       "name": "config_file",
-      "label": "config file for setting cells to use",
+      "label": "config file setting the QC table rows",
       "class": "file",
       "patterns": ["*json"],
       "optional": false,
-      "help": ""
-    },
-    {
-      "name": "file_suffix",
-      "label": "suffix to add to output file",
-      "class": "string",
-      "optional": true,
-      "default": ".xlsx",
       "help": ""
     }
   ],
   "outputSpec": [
     {
-      "name": "annotated_reports",
-      "label": "annotated reports",
-      "class": "array:file",
-      "help": ""
+      "name": "qc_tsv",
+      "label": "per-sample QC table",
+      "class": "file",
+      "patterns": ["*_qc.tsv"],
+      "help": "Tab-separated QC metrics (Metric/Value) for one sample, for eggd_generate_variant_workbook"
     }
   ],
   "runSpec": {
@@ -96,6 +81,12 @@
       }
     },
     "assetDepends": [
+      {
+        "name": "bedtools",
+        "project": "project-Fkb6Gkj433GVVvj73J7x8KbV",
+        "folder": "/app_assets/bedtools/bedtools_v2.30.0",
+        "version": "2.30.0"
+      },
       {
         "project": "project-Fkb6Gkj433GVVvj73J7x8KbV",
         "folder": "/app_assets/python_packages/python_packages_v1.1.0",

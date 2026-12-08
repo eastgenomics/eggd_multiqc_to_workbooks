@@ -22,7 +22,6 @@ set -exo pipefail
 main() {
 
     echo "multiqc_files (${#multiqc_files_name[@]} files): ${multiqc_files_name[*]}"
-    echo "reports (${#reports_name[@]} files): ${reports_name[*]}"
     echo "mosdepth_files (${#mosdepth_files_name[@]} files): ${mosdepth_files_name[*]}"
     echo "path_to_bedfile: '$path_to_bedfile'"
 
@@ -30,7 +29,7 @@ main() {
 
     # array inputs download to ~/in/<input>/<index>/<file>; move the files up
     # into ~/in/<input>/ so each input's files are in one folder
-    for input in multiqc_files reports mosdepth_files; do
+    for input in multiqc_files mosdepth_files; do
         find "/home/dnanexus/in/${input}" -mindepth 2 -type f \
             -exec mv -n -t "/home/dnanexus/in/${input}" {} +
         if [[ -n "$(find "/home/dnanexus/in/${input}" -mindepth 2 -type f -print -quit)" ]]; then
@@ -60,14 +59,9 @@ main() {
     # install and download assets
     pip3 install /pytz-*.whl /numpy-*.whl /pandas-*.whl
 
-    sudo -H python3 -m pip install --no-index --no-deps /home/dnanexus/packages/*
     mkdir -p /home/dnanexus/out && sudo chmod 757 /home/dnanexus/out
 
-    if ! command -v bedtools >/dev/null 2>&1; then
-        echo "installing bedtools"
-        sudo apt-get update
-        sudo apt-get install -y bedtools
-    fi
+    bedtools --version     # from the bedtools asset (runSpec.assetDepends)
 
     mkdir /home/dnanexus/bedfile
     cd /home/dnanexus/bedfile
@@ -78,48 +72,31 @@ main() {
     intersect_folder="/home/dnanexus/intersected_beds"
     mkdir -p "$intersect_folder"
 
-    max_jobs=$(nproc)
-    job_count=0
-
-    # fail early if no mosdepth per-base files were provided, rather than
-    # silently intersecting nothing and failing later in python
-    if [[ -z "$(find /home/dnanexus/in/mosdepth_files -name "*_markdup.per-base.bed.gz" -print -quit)" ]]; then
-        dx-jobutil-report-error "No *_markdup.per-base.bed.gz files found in mosdepth_files input"
+    # one sample per job: the mosdepth array must hold exactly one per-base bed
+    mapfile -t per_base < <(find /home/dnanexus/in/mosdepth_files -maxdepth 1 -name "*_markdup.per-base.bed.gz")
+    if [[ ${#per_base[@]} -ne 1 ]]; then
+        dx-jobutil-report-error "Expected exactly one *_markdup.per-base.bed.gz file in mosdepth_files, found ${#per_base[@]}"
     fi
+    mosdepth_file="${per_base[0]}"
 
-    while IFS= read -r -d '' bed; do
-        sample=$(basename "$bed" _markdup.per-base.bed.gz)
-        out_bed="/home/dnanexus/intersected_beds/${sample}.intersect.bed"
-        bedtools intersect -a "$bed" -b "/home/dnanexus/bedfile/bedfile.bed" -wa -wb > "$out_bed" &
-        echo "Processed $sample -> $out_bed"
+    sample=$(basename "$mosdepth_file" _markdup.per-base.bed.gz)
+    echo "sample: $sample"
 
-        job_count=$((job_count + 1))
-        if (( job_count >= max_jobs )); then
-            wait
-            job_count=0
-        fi
-    done < <(find /home/dnanexus/in/mosdepth_files -name "*_markdup.per-base.bed.gz" -print0)
-
-    wait
+    bedtools intersect -a "$mosdepth_file" -b /home/dnanexus/bedfile/bedfile.bed -wa -wb \
+        > "$intersect_folder/${sample}.intersect.bed"
 
     echo "running python"
 
-    python3 annotate_workbooks/annotate_workbooks_with_QC.py \
-    --multiqc_folder /home/dnanexus/in/multiqc_files \
-    --reports_folder /home/dnanexus/in/reports \
-    --intersect_folder "$intersect_folder" \
-    --config "$config_file_path" --file_suffix "$file_suffix"
+    mkdir -p /home/dnanexus/out/qc_tsv
 
-    # The following line(s) use the utility dx-jobutil-add-output to format and
-    # add output variables to your job's output as appropriate for the output
-    # class.  Run "dx-jobutil-add-output -h" for more information on what it
-    # does.
+    python3 annotate_workbooks/annotate_workbooks_with_QC.py \
+        --multiqc_folder /home/dnanexus/in/multiqc_files \
+        --intersect_folder "$intersect_folder" \
+        --config "$config_file_path" \
+        --sample "$sample" \
+        --output "/home/dnanexus/out/qc_tsv/${sample}_qc.tsv"
+
 
     echo "uploading outputs"
-    directory_to_make="out/annotated_reports"
-    mkdir -p "$directory_to_make"
-    mv ./*"$file_suffix" "$directory_to_make"
-
-
     dx-upload-all-outputs
 }
