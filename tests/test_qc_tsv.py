@@ -107,6 +107,22 @@ def test_sex_check_missing_is_na() -> None:
     assert qc.get_sex_check(pd.Series({"Sample": "S1"})) == "NA"
 
 
+def test_sex_check_false_is_kept() -> None:
+    """A sex mismatch (False) is a real result, not a missing one."""
+    assert qc.get_sex_check(sample_row(matched=False)) == "False"
+
+
+def test_empty_sex_check_is_na() -> None:
+    """An empty sex check value gives NA, not 'nan'."""
+    assert qc.get_sex_check(sample_row(matched=float("nan"))) == "NA"
+
+
+def test_empty_somalier_is_na() -> None:
+    """An empty somalier value gives NA, not 'Somalier used. Sex match: nan'."""
+    row = pd.Series({"Sample": "S1", "Match_Sexes": float("nan")})
+    assert qc.get_sex_check(row) == "NA"
+
+
 # build_depth_rows
 
 def test_depth_rows_single_position() -> None:

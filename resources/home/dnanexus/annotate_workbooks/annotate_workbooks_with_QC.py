@@ -170,12 +170,20 @@ def get_sex_check(sample_row: pd.Series) -> str:
         sample_row (pd.Series): the sample's row of the combined QC table
     Returns:
         sex_check (str): sex check result, or "NA" if neither is present
+            or the value is empty
     """
+    sample = sample_row["Sample"]
     if "matched" in sample_row:
+        if pd.isna(sample_row["matched"]):
+            logging.warning(f"Sex check empty for {sample}; set to NA")
+            return "NA"
         return f"{sample_row['matched']}"
     if "Match_Sexes" in sample_row:
+        if pd.isna(sample_row["Match_Sexes"]):
+            logging.warning(f"Somalier sex match empty for {sample}; set to NA")
+            return "NA"
         return f"Somalier used. Sex match: {sample_row['Match_Sexes']}"
-    logging.warning(f"No sex check or somalier result for {sample_row['Sample']}; set to NA")
+    logging.warning(f"No sex check or somalier result for {sample}; set to NA")
     return "NA"
 
 
